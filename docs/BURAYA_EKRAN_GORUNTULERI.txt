@@ -1,0 +1,3 @@
+Bu klasöre ekran görüntülerini ekleyin:
+- grafana-pano.png  (Grafana panosu, trafik artışı sırasında)
+- alarm-eposta.png  (gelen alarm e-postası)

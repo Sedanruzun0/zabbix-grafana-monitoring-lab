@@ -1,0 +1,75 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: E-posta
+    receivers:
+      - uid: eposta-alici
+        type: email
+        settings:
+          addresses: ${ALERT_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: E-posta
+    group_by: ["alertname"]
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 1h
+
+groups:
+  - orgId: 1
+    name: ag-trafigi
+    folder: Izleme
+    interval: 30s
+    rules:
+      - uid: yuksek-gelen-trafik
+        title: Yüksek gelen ağ trafiği (eth0)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: zabbix
+            model:
+              refId: A
+              queryType: "0"
+              group:
+                filter: Zabbix servers
+              host:
+                filter: Zabbix server
+              itemTag:
+                filter: ""
+              item:
+                filter: "/Interface eth0: Bits received/"
+              functions: []
+              options:
+                showDisabledItems: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    # Eşik: 50 Mbit/s. Ortamınıza göre değiştirin.
+                    params: [50000000]
+        for: 30s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "eth0 arayüzünde gelen trafik 50 Mbit/s eşiğini aştı."
+          description: "Olası anormal trafik (ör. MITM, yoğun veri aktarımı). Grafana panosunu kontrol edin."
